@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Generator, Sequence
 from datetime import datetime
 from itertools import zip_longest
-from numbers import Integral, Number
+from numbers import Number
 from operator import index
 from types import TracebackType
 from typing import IO, Any, Generic, TypeVar
@@ -206,18 +206,24 @@ class VCDWriter:
         raw_sizes = size if isinstance(size, Sequence) else (size,)
         if not raw_sizes:
             raise ValueError("Variable size must not be empty")
+        sizes: list[int] = []
         for item in raw_sizes:
-            if not isinstance(item, Integral) or isinstance(item, bool):  # pyright: ignore[reportUnnecessaryIsInstance]
+            # bool passes index(), but would be written as "True" or "False"
+            if isinstance(item, bool):
                 raise TypeError(f"Invalid variable size {item!r}")
-            if item < 1:
-                raise ValueError(f"Variable size must be positive, not {item}")
+            try:
+                item_size = index(item)
+            except TypeError:
+                raise TypeError(f"Invalid variable size {item!r}") from None
+            if item_size < 1:
+                raise ValueError(f"Variable size must be positive, not {item_size}")
+            sizes.append(item_size)
 
         if isinstance(size, Sequence):
-            size = tuple(index(item) for item in size)
+            size = tuple(sizes)
             var_size = sum(size)
         else:
-            size = index(size)
-            var_size = size
+            size = var_size = sizes[0]
 
         ident = _encode_identifier(self._next_var_id)
 

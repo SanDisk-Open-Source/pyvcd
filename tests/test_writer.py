@@ -3,7 +3,6 @@
 import os
 import sys
 import timeit
-from numbers import Integral
 
 import pytest
 
@@ -1177,15 +1176,11 @@ def test_vcd_invalid_size(size: object, exc: type[Exception]):
             _ = vcd.register_var("a", "b", "wire", size=size)  # pyright: ignore[reportArgumentType]
 
 
-def test_vcd_integral_size(capsys: pytest.CaptureFixture[str]):
+def test_vcd_index_size(capsys: pytest.CaptureFixture[str]):
     class Width:
         def __index__(self) -> int:
             return 4
 
-        def __lt__(self, other: int) -> bool:
-            return False
-
-    _ = Integral.register(Width)
     with VCDWriter(sys.stdout, date="today") as vcd:
         _ = vcd.register_var("a", "b", "wire", size=Width())  # pyright: ignore[reportArgumentType]
         _ = vcd.register_var("a", "c", "wire", size=(Width(), 2))  # pyright: ignore[reportArgumentType]
