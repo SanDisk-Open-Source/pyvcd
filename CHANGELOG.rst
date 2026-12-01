@@ -1,6 +1,16 @@
 Changelog
 =========
 
+pyvcd-0.5.2 (2026-12-01)
+------------------------
+* fix: raise `VCDPhaseError` from `dump_off()` and `dump_on()` after
+  `close()`, instead of appending ``$dumpoff``/``$dumpon`` sections to the
+  finished file (#46, #47)
+* fix: validate variable sizes in `register_var()`. Non-integer sizes,
+  including `bool`, now raise `TypeError`, and sizes below 1 or empty compound
+  sizes raise `ValueError`. These previously wrote malformed ``$var``
+  declarations, e.g. ``$var wire True ! x $end`` (#48, #49)
+
 pyvcd-0.5.1 (2026-10-19)
 ------------------------
 * fix: declare the total bit width for aliases of compound vector variables
