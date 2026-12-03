@@ -1118,6 +1118,25 @@ def test_vcd_string_var(capsys: pytest.CaptureFixture[str]):
     assert expected == lines[-len(expected) :]
 
 
+def test_vcd_string_var_control_chars(capsys: pytest.CaptureFixture[str]):
+    # GTKWave ends a token at any character up to and including space.
+    with VCDWriter(sys.stdout, date="today") as vcd:
+        v0 = vcd.register_var("aaa", "nn0", "string")
+        vcd.change(v0, 1, "page\x0cbreak")
+        vcd.change(v0, 2, "vertical\x0btab")
+        vcd.change(v0, 3, "nul\x00esc\x1b[0m")
+    expected = [
+        "#1",
+        "spage\\x0cbreak !",
+        "#2",
+        "svertical\\x0btab !",
+        "#3",
+        "snul\\x00esc\\x1b[0m !",
+    ]
+    lines = split_lines(capsys)
+    assert expected == lines[-len(expected) :]
+
+
 def test_execution_speed():
     """Manual test for how fast we can write to a VCD file
 
