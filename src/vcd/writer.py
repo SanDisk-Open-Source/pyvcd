@@ -644,6 +644,16 @@ class EventVariable(Variable[EventValue]):
         return None
 
 
+# GTKWave ends a token at any character up to and including space, so all of
+# those are escaped, as is the backslash that introduces an escape.
+_STRING_ESCAPES = {c: f"\\x{c:02x}" for c in range(33)} | {
+    9: "\\t",
+    10: "\\n",
+    13: "\\r",
+    92: "\\\\",
+}
+
+
 class StringVariable(Variable[StringValue]):
     """String variable as known by GTKWave.
 
@@ -669,15 +679,7 @@ class StringVariable(Variable[StringValue]):
         elif check and not isinstance(value, str):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise ValueError(f"Invalid string value ({value!r})")  # pyright: ignore[reportUnreachable]
         else:
-            value_str = value.translate(
-                {
-                    9: "\\t",
-                    10: "\\n",
-                    13: "\\r",
-                    32: "\\x20",
-                    92: "\\\\",
-                }
-            )
+            value_str = value.translate(_STRING_ESCAPES)
         return f"s{value_str} {self.ident}"
 
 
