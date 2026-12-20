@@ -1,6 +1,13 @@
 Changelog
 =========
 
+pyvcd-0.5.3 (2026-12-20)
+------------------------
+* fix: escape control characters in string variable values as ``\xNN``.
+  Characters such as form feed, vertical tab, NUL, and ESC were previously
+  written raw, splitting the value change and leaving a malformed file (#50)
+* build: test on CPython 3.15 and PyPy 3.12
+
 pyvcd-0.5.2 (2026-12-01)
 ------------------------
 * fix: raise `VCDPhaseError` from `dump_off()` and `dump_on()` after
