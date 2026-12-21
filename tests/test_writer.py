@@ -472,6 +472,27 @@ def test_vcd_register_var_with_bit_index(capsys: pytest.CaptureFixture[str]) -> 
     assert "$var wire 8 % mem[1] $end" in out
 
 
+@pytest.mark.parametrize(
+    "name, size, bit_index, expected",
+    [
+        (r"\a.b", 1, 3, r"\a.b [3]"),
+        (r"\mem[0]", 8, (7, 0), r"\mem[0] [7:0]"),
+        ("\\mem[0] ", 8, (7, 0), r"\mem[0] [7:0]"),
+        (r"\mem[0]", 8, None, r"\mem[0]"),
+    ],
+)
+def test_vcd_register_var_escaped_name(
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    size: int,
+    bit_index: int | tuple[int, int] | None,
+    expected: str,
+) -> None:
+    with VCDWriter(sys.stdout, date="") as vcd:
+        _ = vcd.register_var("scope", name, "wire", size, bit_index=bit_index)
+    assert f"$var wire {size} ! {expected} $end" in split_lines(capsys)
+
+
 def test_vcd_register_var_duplicate_bit_index() -> None:
     with VCDWriter(sys.stdout, date="") as vcd:
         _ = vcd.register_var("scope", "mem", "wire", 8, bit_index=0)
