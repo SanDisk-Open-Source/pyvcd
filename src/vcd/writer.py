@@ -167,6 +167,10 @@ class VCDWriter:
             raise VCDPhaseError("Cannot register after time 0.")
         var_type = VarType(var_type)
 
+        # Without whitespace, the brackets are part of the escaped identifier.
+        if bit_index is not None and name.startswith("\\") and not name[-1].isspace():
+            name += " "
+
         if bit_index is None:
             ref = name
         elif isinstance(bit_index, int):
