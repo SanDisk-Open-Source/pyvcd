@@ -608,6 +608,38 @@ def test_vcd_multiple_events(capsys: pytest.CaptureFixture[str]):
     assert expected_lines == split_lines(capsys)
 
 
+@pytest.mark.parametrize("init_timestamp", (0, 5))
+def test_vcd_initial_events(capsys: pytest.CaptureFixture[str], init_timestamp: int):
+    with VCDWriter(sys.stdout, date="", init_timestamp=init_timestamp) as vcd:
+        a = vcd.register_var("scope", "a", "event")
+        b = vcd.register_var("scope", "b", "wire", 1, init=0)
+        _ = vcd.register_var("scope", "c", "event")
+        vcd.change(a, init_timestamp, True)
+        vcd.change(b, init_timestamp, 1)
+        vcd.change(a, init_timestamp, True)
+        vcd.change(a, init_timestamp + 1, True)
+
+    expected_lines = [
+        "$timescale 1 us $end",
+        "$scope module scope $end",
+        "$var event 1 ! a $end",
+        '$var wire 1 " b $end',
+        "$var event 1 # c $end",
+        "$upscope $end",
+        "$enddefinitions $end",
+        f"#{init_timestamp}",
+        "$dumpvars",
+        '1"',
+        "$end",
+        "1!",
+        "1!",
+        f"#{init_timestamp + 1}",
+        "1!",
+    ]
+
+    assert expected_lines == split_lines(capsys)
+
+
 def test_vcd_scalar_var(capsys: pytest.CaptureFixture[str]):
     with VCDWriter(sys.stdout, date="today") as vcd:
         v0 = vcd.register_var("aaa", "nn0", "integer", 1)

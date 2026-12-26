@@ -103,6 +103,7 @@ class VCDWriter:
         self._scope_var_names: dict[ScopeTuple, set[str]] = {}
         self._scope_types: dict[ScopeTuple, ScopeType] = {}
         self._vars: list[Variable[Any]] = []
+        self._initial_events: list[str] = []
         self._timestamp: int = int(init_timestamp)
         self._last_dumped_ts: int | None = None
 
@@ -388,7 +389,8 @@ class VCDWriter:
 
             :meth:`change()` may be called multiple times before the timestamp
             progresses past 0. The last value change for each variable will go into the
-            $dumpvars section.
+            $dumpvars section. Events carry no value, so each one is written after
+            that section instead.
 
         :param Variable var: :class:`Variable` instance (i.e. from
                              :meth:`register_var()`).
@@ -430,6 +432,10 @@ class VCDWriter:
                 _ = self._ofile.write(f"#{self._timestamp}\n{val_str}\n")
             else:
                 _ = self._ofile.write(f"{val_str}\n")
+        elif self._registering and var.type == VarType.event:
+            # The value dump excludes events, so hold on to those that occur before the
+            # header is written.
+            self._initial_events.append(val_str)
 
     # The remaining checks below guard against callers that are not themselves
     # type checked, which is why the checker considers them redundant.
@@ -550,9 +556,12 @@ class VCDWriter:
         if self._vars:
             self._dump_timestamp()
             self._dump_values("$dumpvars")
+        for val_str in self._initial_events:
+            _ = self._ofile.write(f"{val_str}\n")
         self._registering = False
 
         # This state is not needed after registration phase.
+        self._initial_events.clear()
         self._header_keywords.clear()
         self._scope_types.clear()
         self._scope_var_names.clear()
