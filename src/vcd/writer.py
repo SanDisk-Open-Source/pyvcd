@@ -289,7 +289,7 @@ class VCDWriter:
                 raise ValueError("compound init value must be same length as size")
             elif not all(isinstance(v, (int, bool, str)) for v in init):
                 raise ValueError("compound init values must be int, bool, or str")
-            var = CompoundVectorVariable(ident, var_type, size, init)
+            var = CompoundVectorVariable(ident, var_type, size, tuple(init))
         else:
             if init is None:
                 init = "x"
@@ -431,6 +431,10 @@ class VCDWriter:
         """
         if self._closed:
             raise VCDPhaseError("Cannot change value after close()")
+
+        # The caller may modify a list later, so keep a copy as the last value.
+        if isinstance(value, list):
+            value = tuple(value)
 
         # Format value early to catch any errors before writing output.
         if value != var.value or var.type == VarType.event:  # pyright: ignore[reportAny]

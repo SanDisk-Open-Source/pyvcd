@@ -1085,6 +1085,47 @@ def test_compound_vector_invalid_values(
         _ = var.format_value(value)
 
 
+def test_compound_vector_reused_list(capsys: pytest.CaptureFixture[str]):
+    value = [0, 0]
+    with VCDWriter(sys.stdout, date="") as vcd:
+        var = vcd.register_var("top", "v", "wire", size=(4, 4), init=value)
+        for timestamp in range(1, 4):
+            value[1] = timestamp
+            vcd.change(var, timestamp, value)
+        vcd.change(var, 4, value)  # Not a change
+    assert split_lines(capsys)[-10:] == [
+        "#0",
+        "$dumpvars",
+        "b0 !",
+        "$end",
+        "#1",
+        "b1 !",
+        "#2",
+        "b10 !",
+        "#3",
+        "b11 !",
+    ]
+
+
+def test_compound_vector_list_modified_before_header(
+    capsys: pytest.CaptureFixture[str],
+):
+    init = [0, 1]
+    value = [0, 2]
+    with VCDWriter(sys.stdout, date="") as vcd:
+        _ = vcd.register_var("top", "v0", "wire", size=(4, 4), init=init)
+        v1 = vcd.register_var("top", "v1", "wire", size=(4, 4))
+        vcd.change(v1, 0, value)
+        init[1] = value[1] = 15
+    assert split_lines(capsys)[-5:] == [
+        "#0",
+        "$dumpvars",
+        "b1 !",
+        'b10 "',
+        "$end",
+    ]
+
+
 def test_dump_off_compound_vector(capsys: pytest.CaptureFixture[str]):
     with VCDWriter(sys.stdout) as vcd:
         v0 = vcd.register_var("aaa", "n0", "integer", size=(4, 4, 8), init=None)
