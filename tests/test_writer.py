@@ -422,6 +422,19 @@ def test_vcd_invalid_scope_type():
             vcd.set_scope_type("aaa.bbb", "InVaLiD")
 
 
+def test_vcd_set_scope_type_after_registration():
+    vcd = VCDWriter(sys.stdout, date="today")
+    var = vcd.register_var("aaa.bbb", "nn0", "integer", 8)
+    vcd.change(var, 0, 1)
+    vcd.set_scope_type("aaa.bbb", "fork")
+    vcd.change(var, 1, 2)
+    with pytest.raises(VCDPhaseError, match="after registration phase"):
+        vcd.set_scope_type("aaa.bbb", "task")
+    vcd.close()
+    with pytest.raises(VCDPhaseError, match="after close"):
+        vcd.set_scope_type("aaa.bbb", "task")
+
+
 def test_vcd_duplicate_var_name():
     with VCDWriter(sys.stdout, date="today") as vcd:
         _ = vcd.register_var("aaa.bbb", "nn0", "integer", 8)

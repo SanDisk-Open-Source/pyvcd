@@ -127,13 +127,17 @@ class VCDWriter:
         :param scope: The scope to set the type of.
         :type scope: str or sequence of str
         :param str scope_type: A valid scope type string.
+        :raises VCDPhaseError: if the registration phase has ended
         :raises ValueError: for invalid `scope_type`
 
         """
+        if self._closed:
+            raise VCDPhaseError("Cannot set scope type after close().")
+        elif self._registration is None:
+            raise VCDPhaseError("Cannot set scope type after registration phase.")
         scope_type = ScopeType(scope_type)
         scope_tuple = self._get_scope_tuple(scope)
-        if self._registration is not None:
-            self._registration.scope_types[scope_tuple] = scope_type
+        self._registration.scope_types[scope_tuple] = scope_type
 
     def register_var(
         self,
