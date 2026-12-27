@@ -5,6 +5,7 @@ from textwrap import dedent
 
 import pytest
 
+from vcd import VCDWriter
 from vcd.common import ScopeType, Timescale, TimescaleMagnitude, TimescaleUnit, VarType
 from vcd.reader import (
     RealChange,
@@ -42,6 +43,44 @@ def test_parse_date_with_bad_end():
     with pytest.raises(VCDParseError) as e:
         _ = next(tokens)
     assert str(e.value).startswith("2:6: ")
+
+
+@pytest.mark.parametrize("keyword", ["attrbegin", "comment", "date", "version"])
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("5 \u00b5s \u6ce2\u5f62".encode(), "5 \u00b5s \u6ce2\u5f62"),
+        ("5. M\u00e4rz".encode("latin-1"), r"5. M\xe4rz"),
+    ],
+)
+def test_parse_non_ascii_text(keyword: str, text: bytes, expected: str) -> None:
+    vcd = b"$" + keyword.encode() + b" " + text + b" $end\n#1"
+    tokens = tokenize(io.BytesIO(vcd))
+    assert next(tokens).data == expected
+    assert next(tokens).time_change == 1
+
+
+def test_non_ascii_string_change() -> None:
+    tokens = tokenize(io.BytesIO("scaf\u00e9 !\ns\u6ce2 !".encode()))
+    assert next(tokens).string_change == StringChange("!", "caf\u00e9")
+    assert next(tokens).string_change == StringChange("!", "\u6ce2")
+
+
+def test_non_ascii_real_change() -> None:
+    tokens = tokenize(io.BytesIO("r1\u00e9 !".encode()))
+    with pytest.raises(VCDParseError, match="Expected real value, got: 1\u00e9"):
+        _ = next(tokens)
+
+
+def test_read_back_non_ascii_text() -> None:
+    out = io.StringIO()
+    with VCDWriter(out, date="", comment="5 \u00b5s") as writer:
+        var = writer.register_var("top", "msg", "string")
+        writer.change(var, 1, "caf\u00e9")
+    tokens = list(tokenize(io.BytesIO(out.getvalue().encode())))
+    assert [t.comment for t in tokens if t.kind is TokenKind.COMMENT] == ["5 \u00b5s"]
+    changes = [t.string_change for t in tokens if t.kind is TokenKind.CHANGE_STRING]
+    assert changes[-1] == StringChange("!", "caf\u00e9")
 
 
 def test_parse_enddefinitions():

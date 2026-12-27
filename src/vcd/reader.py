@@ -331,6 +331,9 @@ def tokenize(stream: HasReadinto, buf_size: int | None = None) -> Iterator[Token
 
     The input stream must be opened in binary mode. E.g. with ``open(path, 'rb')``.
 
+    Declaration text, such as ``$comment`` and ``$date``, and string values are decoded
+    as UTF-8. Bytes that are not valid UTF-8 are kept as ``\\xNN`` escapes.
+
     """
     if buf_size is None:
         buf_size = io.DEFAULT_BUFFER_SIZE
@@ -538,7 +541,7 @@ class _TokenizerState:
             loc = Location(self.lineno, self.column - min(len(chars), 5))
             raise VCDParseError(loc, "Expected whitespace before $end")
 
-        return bytes(chars[:-5]).decode("ascii")
+        return _decode_text(chars[:-5])
 
     def take_end(self) -> None:
         if (
@@ -552,6 +555,15 @@ class _TokenizerState:
 
 def _is_ws(c: int) -> bool:
     return c == 32 or 9 <= c <= 13
+
+
+def _decode_text(chars: list[int]) -> str:
+    """Decode free text, which is not necessarily ASCII.
+
+    Bytes that are not valid UTF-8 are kept as ``\\xNN`` escapes.
+
+    """
+    return bytes(chars).decode("utf-8", errors="backslashreplace")
 
 
 # Value state characters: the IEEE 1800 four-state values plus the VHDL
@@ -668,7 +680,7 @@ def _parse_token(s: _TokenizerState) -> Token:
         try:
             real = float(bytes(real_digits))
         except ValueError:
-            real_str = bytes(real_digits).decode("ascii")
+            real_str = _decode_text(real_digits)
             raise VCDParseError(
                 start, f"Expected real value, got: {real_str}"
             ) from None
@@ -686,7 +698,7 @@ def _parse_token(s: _TokenizerState) -> Token:
             c = s.advance()
         _ = s.skip_ws()
         id_code = s.take_id_code()
-        string_value = bytes(chars).decode("ascii")
+        string_value = _decode_text(chars)
         return Token(
             TokenKind.CHANGE_STRING, s.span(start), StringChange(id_code, string_value)
         )
