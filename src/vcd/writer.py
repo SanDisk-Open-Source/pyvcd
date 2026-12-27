@@ -181,7 +181,7 @@ class VCDWriter:
         if self._closed:
             raise VCDPhaseError("Cannot register after close().")
         elif self._registration is None:
-            raise VCDPhaseError("Cannot register after time 0.")
+            raise VCDPhaseError("Cannot register after registration phase.")
         var_type = VarType(var_type)
 
         # Without whitespace, the brackets are part of the escaped identifier.
@@ -329,7 +329,7 @@ class VCDWriter:
         if self._closed:
             raise VCDPhaseError("Cannot register after close().")
         elif self._registration is None:
-            raise VCDPhaseError("Cannot register after time 0.")
+            raise VCDPhaseError("Cannot register after registration phase.")
 
         scope_tuple = self._get_scope_tuple(scope)
         scope_names = self._registration.scope_var_names.setdefault(scope_tuple, set())
@@ -408,8 +408,8 @@ class VCDWriter:
         .. Note::
 
             :meth:`change()` may be called multiple times before the timestamp
-            progresses past 0. The last value change for each variable will go into the
-            $dumpvars section.
+            progresses past the initial timestamp. The last value change for each
+            variable will go into the $dumpvars section.
 
         .. Note::
 
