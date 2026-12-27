@@ -393,8 +393,13 @@ class VCDWriter:
 
             :meth:`change()` may be called multiple times before the timestamp
             progresses past 0. The last value change for each variable will go into the
-            $dumpvars section. Events carry no value, so each one is written after
-            that section instead.
+            $dumpvars section.
+
+        .. Note::
+
+            Events have no value to include in the $dumpvars section. Events that occur
+            at the initial timestamp are instead written immediately after it, once for
+            each call to :meth:`change()`.
 
         :param Variable var: :class:`Variable` instance (i.e. from
                              :meth:`register_var()`).
