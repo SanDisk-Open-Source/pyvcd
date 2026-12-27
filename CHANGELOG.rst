@@ -1,6 +1,17 @@
 Changelog
 =========
 
+pyvcd-0.5.4 (2026-12-26)
+------------------------
+* fix: write events that occur at the initial timestamp. These were previously
+  missing from the file; they are now written immediately after the
+  ``$dumpvars`` section (#52)
+* fix: separate the bit index from an escaped variable name with a space, e.g.
+  ``\mem[0] [7:0]`` instead of ``\mem[0][7:0]``. Without the space, the index
+  reads as part of the name (#51)
+* fix: raise `VCDPhaseError` from `set_scope_type()` after the registration
+  phase. Such calls previously had no effect
+
 pyvcd-0.5.3 (2026-12-20)
 ------------------------
 * fix: escape control characters in string variable values as ``\xNN``.
