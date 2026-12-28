@@ -405,7 +405,7 @@ def test_unknown_keyword() -> None:
     tokens = tokenize(io.BytesIO(b"$crash\n$version foo $end"))
     with pytest.raises(VCDParseError) as e:
         _ = next(tokens)
-    assert str(e.value).startswith("2:1: invalid keyword $crash")
+    assert str(e.value).startswith("1:7: invalid keyword $crash")
 
 
 def test_fractional_time_change() -> None:
