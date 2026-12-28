@@ -1,6 +1,16 @@
 Changelog
 =========
 
+pyvcd-0.5.5 (2026-12-27)
+------------------------
+* fix: write changes to compound vector variables when the caller modifies and
+  reuses the same list or other mutable sequence. Such changes were previously
+  missing from the file. An unchanged value passed as a different sequence
+  type, e.g. ``[0, 1]`` then ``(0, 1)``, is no longer written again (#54)
+* fix: read non-ASCII comments, dates, versions, attributes, and string values
+  in `tokenize()` instead of raising `UnicodeDecodeError`. Text is decoded as
+  UTF-8, with invalid bytes kept as ``\xNN`` escapes (#53)
+
 pyvcd-0.5.4 (2026-12-26)
 ------------------------
 * fix: write events that occur at the initial timestamp. These were previously
