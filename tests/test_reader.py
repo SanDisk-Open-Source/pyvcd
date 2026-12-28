@@ -45,6 +45,37 @@ def test_parse_date_with_bad_end():
     assert str(e.value).startswith("2:6: ")
 
 
+@pytest.mark.parametrize(
+    ("vcd", "expected"),
+    [
+        (b"$date now!!!$end", "1:12: "),
+        (b"$date\nnow!!!$end", "2:6: "),
+        (b"#\n1!\n", "1:2: "),
+        (b"#0\n#\n1!\n", "2:2: "),
+        (b"#0\r\n  $bogus\r\n", "2:9: "),
+        (b"#0\nb1021 !\n", "2:4: "),
+    ],
+)
+def test_error_position(vcd: bytes, expected: str) -> None:
+    with pytest.raises(VCDParseError) as e:
+        _ = list(tokenize(io.BytesIO(vcd)))
+    assert str(e.value).startswith(expected)
+
+
+@pytest.mark.parametrize("buf_size", [1, 2, 3, 1000])
+def test_token_positions(buf_size: int) -> None:
+    vcd = b"$date today $end\n$timescale\n  1 ns\n$end\n#0\n\n  b101 !\r\n1#\n"
+    tokens = tokenize(io.BytesIO(vcd), buf_size=buf_size)
+    # The span of a value or time change ends at the character that follows it.
+    assert [token.span for token in tokens] == [
+        ((1, 1), (1, 16)),
+        ((2, 1), (4, 4)),
+        ((5, 1), (5, 3)),
+        ((7, 3), (7, 9)),
+        ((8, 1), (8, 3)),
+    ]
+
+
 @pytest.mark.parametrize("keyword", ["attrbegin", "comment", "date", "version"])
 @pytest.mark.parametrize(
     ("text", "expected"),
