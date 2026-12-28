@@ -365,6 +365,7 @@ class _TokenizerState:
         return Span(start, self.loc)
 
     def advance(self, raise_on_eof: bool = True) -> int:
+        prev = self.buf[self.pos]  # Reading more data overwrites it
         if self.pos < self.end:
             self.pos += 1
         else:
@@ -376,8 +377,8 @@ class _TokenizerState:
                 raise StopIteration()
             else:
                 return 0
-        c = self.buf[self.pos]
-        if c == 10:
+        # A newline is the last character of its line
+        if prev == 10:
             self.lineno += 1
             self.column = 1
         else:
@@ -538,7 +539,7 @@ class _TokenizerState:
             chars.append(self.advance())
 
         if len(chars) > 4 and not _is_ws(chars[-5]):
-            loc = Location(self.lineno, self.column - min(len(chars), 5))
+            loc = Location(self.lineno, self.column - 4)
             raise VCDParseError(loc, "Expected whitespace before $end")
 
         return _decode_text(chars[:-5])
