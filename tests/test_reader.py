@@ -114,6 +114,72 @@ def test_read_back_non_ascii_text() -> None:
     assert changes[-1] == StringChange("!", "caf\u00e9")
 
 
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("na\u00efve".encode(), "na\u00efve"),
+        ("\u6ce2\u5f62".encode(), "\u6ce2\u5f62"),
+        ("\\\u00b5s.\u6ce2".encode(), "\u00b5s.\u6ce2"),
+        ("na\u00efve".encode("latin-1"), r"na\xefve"),
+        ("\\na\u00efve".encode("latin-1"), r"na\xefve"),
+    ],
+)
+@pytest.mark.parametrize("buf_size", [1, 2, 3, None])
+def test_non_ascii_names(name: bytes, expected: str, buf_size: int | None) -> None:
+    vcd = b"$scope module " + name + b" $end $var wire 1 ! " + name + b" $end\n#1"
+    tokens = tokenize(io.BytesIO(vcd), buf_size)
+    assert next(tokens).scope == ScopeDecl(ScopeType.module, expected)
+    assert next(tokens).var == VarDecl(VarType.wire, 1, "!", expected, None)
+    assert next(tokens).time_change == 1
+
+
+@pytest.mark.parametrize(
+    ("ref", "reference", "bit_index"),
+    [
+        ("\u6ce2\u5f62[7:0]", "\u6ce2\u5f62", (7, 0)),
+        ("\u6ce2\u5f62 [3]", "\u6ce2\u5f62", 3),
+        ("\\\u6ce2\u5f62 [7:0]", "\u6ce2\u5f62", (7, 0)),
+        ("\\\u6ce2\u5f62[1] [3]", "\u6ce2\u5f62[1]", 3),
+        ("\\\u6ce2\u5f62[7:0]", "\u6ce2\u5f62[7:0]", None),
+        # Only ASCII digits make a bit index.
+        ("mem[\u00b2]", "mem[\u00b2]", None),
+        ("mem[\u0663]", "mem[\u0663]", None),
+    ],
+)
+def test_non_ascii_var_ref_bit_index(
+    ref: str, reference: str, bit_index: int | tuple[int, int] | None
+) -> None:
+    token = next(tokenize(io.BytesIO(f"$var wire 8 ! {ref} $end".encode())))
+    assert token.var == VarDecl(VarType.wire, 8, "!", reference, bit_index)
+
+
+@pytest.mark.parametrize("name", [b"a\x7fb", b"\\a\x7fb", b"\\a\x01b"])
+def test_control_character_in_name(name: bytes) -> None:
+    with pytest.raises(VCDParseError):
+        _ = next(tokenize(io.BytesIO(b"$scope module " + name + b" $end")))
+    with pytest.raises(VCDParseError):
+        _ = next(tokenize(io.BytesIO(b"$var wire 1 ! " + name + b" $end")))
+
+
+def test_non_ascii_keyword() -> None:
+    with pytest.raises(VCDParseError, match="invalid keyword"):
+        _ = next(tokenize(io.BytesIO("$\\\u00e9 $end".encode())))
+
+
+def test_read_back_non_ascii_names() -> None:
+    out = io.StringIO()
+    with VCDWriter(out, date="") as writer:
+        _ = writer.register_var("\u6ce2.\u5f62", "\u00b5s", "wire", 8, bit_index=(7, 0))
+    tokens = list(tokenize(io.BytesIO(out.getvalue().encode())))
+    assert [t.scope.ident for t in tokens if t.kind is TokenKind.SCOPE] == [
+        "\u6ce2",
+        "\u5f62",
+    ]
+    assert [t.var for t in tokens if t.kind is TokenKind.VAR] == [
+        VarDecl(VarType.wire, 8, "!", "\u00b5s", (7, 0))
+    ]
+
+
 def test_parse_enddefinitions():
     tokens = tokenize(io.BytesIO(b"$comment hi $end $enddefinitions $end"))
     token = next(tokens)

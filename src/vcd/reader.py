@@ -331,8 +331,9 @@ def tokenize(stream: HasReadinto, buf_size: int | None = None) -> Iterator[Token
 
     The input stream must be opened in binary mode. E.g. with ``open(path, 'rb')``.
 
-    Declaration text, such as ``$comment`` and ``$date``, and string values are decoded
-    as UTF-8. Bytes that are not valid UTF-8 are kept as ``\\xNN`` escapes.
+    Declaration text, such as ``$comment`` and ``$date``, scope and variable names, and
+    string values are decoded as UTF-8. Bytes that are not valid UTF-8 are kept as
+    ``\\xNN`` escapes.
 
     """
     if buf_size is None:
@@ -434,7 +435,7 @@ class _TokenizerState:
         else:
             raise VCDParseError(self.loc, "Simple identifier must start with a-zA-Z_")
 
-        return bytes(identifier).decode("ascii")
+        return _decode_text(identifier)
 
     def take_simple_identifier(self) -> list[int]:
         identifier = [self.buf[self.pos]]
@@ -456,10 +457,10 @@ class _TokenizerState:
         identifier: list[int] = []
         c = self.advance()
         while c not in (9, 10, 32):  # '\t', '\n', ' '
-            if c < 33 or c > 126:  # printable ASCII characters
+            if not _is_name_char(c):
                 raise VCDParseError(
                     self.loc,
-                    "Escaped identifier can only contain printable ASCII characters",
+                    "Escaped identifier cannot contain control characters",
                 )
             identifier.append(c)
             c = self.advance()
@@ -474,7 +475,7 @@ class _TokenizerState:
         depth = 0
         c = self.buf[self.pos]
 
-        while 33 <= c <= 126 or (depth and _is_ws(c)):
+        while _is_name_char(c) or (depth and _is_ws(c)):
             if c == 91:  # '['
                 depth += 1
             elif c == 93 and depth:  # ']'
@@ -491,10 +492,10 @@ class _TokenizerState:
         # terminates the declaration, denoting an unnamed scope.
         c = self.buf[self.pos]
         if c == 92:  # '\'
-            ident = bytes(self.take_escaped_identifier()).decode("ascii")
+            ident = _decode_text(self.take_escaped_identifier())
             self.take_end()
         else:
-            ident = bytes(self.take_name_chars()).decode("ascii")
+            ident = _decode_text(self.take_name_chars())
             if ident == "$end":
                 ident = ""
             else:
@@ -521,7 +522,8 @@ class _TokenizerState:
         while self.skip_ws() == 91:  # '['
             chars.extend(self.take_name_chars())
 
-        return _split_bit_index(bytes(chars).decode("ascii"), index_start)
+        name, bit_index = _split_bit_index(bytes(chars), index_start)
+        return _decode_text(name), bit_index
 
     def take_to_end(self) -> str:
         chars = [
@@ -558,8 +560,14 @@ def _is_ws(c: int) -> bool:
     return c == 32 or 9 <= c <= 13
 
 
-def _decode_text(chars: list[int]) -> str:
-    """Decode free text, which is not necessarily ASCII.
+def _is_name_char(c: int) -> bool:
+    # The standard limits names to printable ASCII characters. Bytes above that
+    # range are accepted because they encode the non-ASCII characters of a name.
+    return 33 <= c <= 126 or c >= 128
+
+
+def _decode_text(chars: list[int] | bytes) -> str:
+    """Decode names and free text, which are not necessarily ASCII.
 
     Bytes that are not valid UTF-8 are kept as ``\\xNN`` escapes.
 
@@ -572,7 +580,9 @@ def _decode_text(chars: list[int]) -> str:
 _STATE_CHARS = frozenset(b"01xXzZuUwWhHlL-")
 
 
-def _split_bit_index(ref: str, start: int) -> tuple[str, int | tuple[int, int] | None]:
+def _split_bit_index(
+    ref: bytes, start: int
+) -> tuple[bytes, int | tuple[int, int] | None]:
     """Split a trailing bit index from a variable reference.
 
     Names such as ``mem_array[0]`` are indistinguishable from a bit
@@ -584,14 +594,14 @@ def _split_bit_index(ref: str, start: int) -> tuple[str, int | tuple[int, int] |
     convention for annotating fixed-point variables.
 
     """
-    if not ref.endswith("]"):
+    if not ref.endswith(b"]"):
         return ref, None
 
     depth = 0
     for open_pos in range(len(ref) - 1, start - 1, -1):
-        if ref[open_pos] == "]":
+        if ref[open_pos] == 93:  # ']'
             depth += 1
-        elif ref[open_pos] == "[":
+        elif ref[open_pos] == 91:  # '['
             depth -= 1
             if not depth:
                 break
@@ -601,9 +611,9 @@ def _split_bit_index(ref: str, start: int) -> tuple[str, int | tuple[int, int] |
     if open_pos == 0:  # A reference is never empty
         return ref, None
 
-    indices = [index.strip() for index in ref[open_pos + 1 : -1].split(":")]
+    indices = [index.strip() for index in ref[open_pos + 1 : -1].split(b":")]
     if len(indices) > 2 or not all(
-        index.removeprefix("-").isdigit() for index in indices
+        index.removeprefix(b"-").isdigit() for index in indices
     ):
         return ref, None
     elif len(indices) == 1:
