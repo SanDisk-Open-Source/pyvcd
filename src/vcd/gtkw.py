@@ -237,7 +237,7 @@ class GTKWSave:
         if mtime is None:
             assert isinstance(dump_path, str)
             mtime = os.stat(dump_path).st_mtime
-        if isinstance(mtime, float):
+        if isinstance(mtime, (int, float)) and not isinstance(mtime, bool):
             mtime = time.gmtime(mtime)
         if isinstance(mtime, time.struct_time):
             mtime_str = time.strftime(time_format, mtime)
