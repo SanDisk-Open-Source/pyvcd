@@ -57,10 +57,11 @@ def test_gtkw_dumpfile_noabspath(gtkw: GTKWSave):
     assert gtkw_output(gtkw) == '[dumpfile] "foo"\n'
 
 
-def test_gtkw_dumpfile_mtime(gtkw: GTKWSave):
+@pytest.mark.parametrize("mtime", [1234567890, 1234567890.0])
+def test_gtkw_dumpfile_mtime(gtkw: GTKWSave, mtime: float):
     with pytest.raises((FileNotFoundError, IOError)):
         gtkw.dumpfile_mtime(dump_path="InVaLiD")
-    gtkw.dumpfile_mtime(mtime=1234567890.0)
+    gtkw.dumpfile_mtime(mtime=mtime)
     assert gtkw_output(gtkw) == '[dumpfile_mtime] "Fri Feb 13 23:31:30 2009"\n'
 
 
@@ -69,6 +70,8 @@ def test_gtkw_dumpfile_mtime_gmtime(gtkw: GTKWSave):
         gtkw.dumpfile_mtime(dump_path="InVaLiD")
     with pytest.raises(TypeError):
         gtkw.dumpfile_mtime(mtime="right now")  # pyright: ignore[reportArgumentType]
+    with pytest.raises(TypeError):
+        gtkw.dumpfile_mtime(mtime=True)
     gtkw.dumpfile_mtime(mtime=time.gmtime(1234567890.0))
     assert gtkw_output(gtkw) == '[dumpfile_mtime] "Fri Feb 13 23:31:30 2009"\n'
 
