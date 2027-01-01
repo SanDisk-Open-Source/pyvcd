@@ -20,9 +20,9 @@ from typing import IO, Any, Generic, TypeVar, cast
 # The checker is configured for the oldest supported version, so it sees only
 # one side of this.
 if sys.version_info >= (3, 12):
-    from typing import override  # pyright: ignore[reportUnreachable]
+    from typing import Self, override  # pyright: ignore[reportUnreachable]
 else:
-    from typing_extensions import override
+    from typing_extensions import Self, override
 
 from vcd.common import ScopeType, Timescale, TimescaleUnit, VarType
 
@@ -496,13 +496,13 @@ class VCDWriter:
         else:
             raise TypeError(f"Invalid timescale type {type(timescale).__name__}")  # pyright: ignore[reportUnreachable]
 
-    def __enter__(self) -> VCDWriter:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(
         self,
-        exc_type: type[Exception] | None,
-        exc_value: Exception | None,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
         self.close()

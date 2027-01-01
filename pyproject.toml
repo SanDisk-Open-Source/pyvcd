@@ -103,6 +103,7 @@ select = [
     "F",  # pyflakes
     "FA",  # flake8-future-annotations
     "I",  # isort
+    "PYI",  # flake8-pyi
     "UP",  # pyupgrade
     "W",  # pycodestyle warnings
 ]

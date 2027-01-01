@@ -765,8 +765,8 @@ def test_vcd_real_var(capsys: pytest.CaptureFixture[str]):
 def test_vcd_real_typed_var(
     capsys: pytest.CaptureFixture[str],
     var_type: str | VarType,
-    initial: int | float,
-    changed: int | float,
+    initial: float,
+    changed: float,
 ) -> None:
     with VCDWriter(sys.stdout, timescale="1 ns", date="") as vcd:
         var = vcd.register_var("top", "elapsed", var_type, size=64, init=initial)
