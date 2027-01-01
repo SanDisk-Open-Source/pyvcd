@@ -297,6 +297,17 @@ def test_gtkw_trace_color_deprecation(gtkw: GTKWSave):
     assert gtkw_output(gtkw) == "\n".join(["@22", "[color] 7", "d.e.f", ""])
 
 
+def test_gtkw_deprecations_attributed_to_caller(gtkw: GTKWSave):
+    with pytest.warns(DeprecationWarning) as record:
+        gtkw.trace("a", extraflags=None)
+        gtkw.trace("a", color=3)
+        gtkw.trace_bit(0, "a", color=3)
+        with gtkw.trace_bits("a[1:0]", color=3, extraflags=None):
+            pass
+    assert len(record) >= 5
+    assert {warning.filename for warning in record} == {__file__}
+
+
 def test_gtkw_trace_filter_files(gtkw: GTKWSave):
     gtkw.trace("mod.a", translate_filter_file="filter1.txt")
     gtkw.trace("mod.b", translate_filter_file="filter2.txt")

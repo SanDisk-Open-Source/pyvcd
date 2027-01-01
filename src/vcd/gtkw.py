@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import math
 import os
+import sys
 import time
 import warnings
 from collections.abc import Generator, Sequence
@@ -106,6 +107,23 @@ class GTKWColor(Enum):
         return GTKWColor((self.value + 1) % 8)
 
 
+def _warn_deprecated(usage: str, replacement: str) -> None:
+    # The public methods get here through varying numbers of frames, including
+    # contextlib's for trace_bits(). Python hides a DeprecationWarning that is not
+    # attributed to the code calling into this module.
+    stacklevel = 2
+    frame = sys._getframe(1)  # pyright: ignore[reportPrivateUsage]
+    while frame.f_back and frame.f_globals.get("__name__") in (__name__, "contextlib"):
+        frame = frame.f_back
+        stacklevel += 1
+    warnings.warn(
+        f"{usage} is deprecated and will be removed in pyvcd 0.6.0. "
+        + f"Use {replacement} instead.",
+        DeprecationWarning,
+        stacklevel=stacklevel,
+    )
+
+
 class GTKWSave:
     """Write GTKWave save files.
 
@@ -152,14 +170,7 @@ class GTKWSave:
                     raise ValueError(f"Invalid color ({color}), must be one of {names}")
                 color = GTKWColor[color]
             elif not isinstance(color, GTKWColor):
-                warnings.warn(
-                    (
-                        "Using int for colors is deprecated. "
-                        "Use vcd.gtkw.GTKWColor instead."
-                    ),
-                    DeprecationWarning,
-                    stacklevel=2,
-                )
+                _warn_deprecated("Using int for colors", "vcd.gtkw.GTKWColor")
                 color = GTKWColor(color)
 
             if color == GTKWColor.cycle:
@@ -459,12 +470,8 @@ class GTKWSave:
         if isinstance(extraflags, GTKWFlag):
             flags |= extraflags
         else:
-            warnings.warn(
-                (
-                    "Using Optional[Sequence[str]] for extraflags is deprecated. "
-                    "Use vcd.gtkw.GTKWFlag instead."
-                ),
-                DeprecationWarning,
+            _warn_deprecated(
+                "Using Optional[Sequence[str]] for extraflags", "vcd.gtkw.GTKWFlag"
             )
             if extraflags is not None:
                 for flag in GTKWFlag:
@@ -545,12 +552,8 @@ class GTKWSave:
         if isinstance(extraflags, GTKWFlag):
             flags |= extraflags
         else:
-            warnings.warn(
-                (
-                    "Using Optional[Sequence[str]] for extraflags is deprecated. "
-                    "Use vcd.gtkw.GTKWFlag instead."
-                ),
-                DeprecationWarning,
+            _warn_deprecated(
+                "Using Optional[Sequence[str]] for extraflags", "vcd.gtkw.GTKWFlag"
             )
             if extraflags is not None:
                 for flag in GTKWFlag:
