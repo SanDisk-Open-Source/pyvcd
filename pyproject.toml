@@ -107,6 +107,7 @@ select = [
     "PIE",  # flake8-pie
     "PYI",  # flake8-pyi
     "RSE",  # flake8-raise
+    "RUF",  # ruff-specific rules
     "UP",  # pyupgrade
     "W",  # pycodestyle warnings
 ]

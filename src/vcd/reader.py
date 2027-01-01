@@ -81,7 +81,7 @@ class VarDecl(NamedTuple):
     This human-readable name typically corresponds to the name of a
     variable in the model that output the VCD."""
 
-    bit_index: None | int | tuple[int, int]
+    bit_index: int | tuple[int, int] | None
     """Optional range of bits to select from the variable.
 
     May select a single bit index, e.g. ``ref [ 3 ]``. Or a range of
@@ -210,8 +210,7 @@ class Token(NamedTuple):
     "The start and end location of the token within the file/stream."
 
     data: (
-        None  # $enddefinitions $upscope $dump* $end $attrend
-        | int  # time change
+        int  # time change
         | str  # $comment, $date, $version, $attrbegin
         | ScopeDecl  # $scope
         | Timescale  # $timescale
@@ -220,6 +219,7 @@ class Token(NamedTuple):
         | VectorChange
         | RealChange
         | StringChange
+        | None  # $enddefinitions $upscope $dump* $end $attrend
     )
     "Data associated with the token. The data type depends on :attr:`kind`."
 
@@ -501,7 +501,7 @@ class _TokenizerState:
                 self.take_end()
         return ident
 
-    def take_var_ref(self) -> tuple[str, None | int | tuple[int, int]]:
+    def take_var_ref(self) -> tuple[str, int | tuple[int, int] | None]:
         c = self.buf[self.pos]
         if c == 92:  # '\'
             chars = self.take_escaped_identifier()
@@ -572,7 +572,7 @@ def _decode_text(chars: list[int]) -> str:
 _STATE_CHARS = frozenset(b"01xXzZuUwWhHlL-")
 
 
-def _split_bit_index(ref: str, start: int) -> tuple[str, None | int | tuple[int, int]]:
+def _split_bit_index(ref: str, start: int) -> tuple[str, int | tuple[int, int] | None]:
     """Split a trailing bit index from a variable reference.
 
     Names such as ``mem_array[0]`` are indistinguishable from a bit

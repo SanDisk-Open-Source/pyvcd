@@ -598,7 +598,7 @@ ValueType = TypeVar("ValueType")
 class Variable(ABC, Generic[ValueType]):
     """VCD variable details needed to call :meth:`VCDWriter.change()`."""
 
-    __slots__: tuple[str, ...] = ("ident", "type", "size", "value")
+    __slots__: tuple[str, ...] = ("ident", "size", "type", "value")
 
     def __init__(self, ident: str, type: VarType, size: VariableSize, init: ValueType):
         #: Identifier used in VCD output stream.

@@ -704,10 +704,10 @@ def make_translation_filter(
     """
     if datafmt == "hex":
         assert isinstance(size, int)
-        value_format = f"0{int(math.ceil(size / 4))}x"
+        value_format = f"0{math.ceil(size / 4)}x"
     elif datafmt == "oct":
         assert isinstance(size, int)
-        value_format = f"0{int(math.ceil(size / 3))}o"
+        value_format = f"0{math.ceil(size / 3)}o"
     elif datafmt in ["dec", "signed"]:
         value_format = "d"
     elif datafmt == "bin":

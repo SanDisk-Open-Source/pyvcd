@@ -261,7 +261,7 @@ def test_parse_var_decl_from_standard():
     ],
 )
 def test_parse_var_decl_references(
-    ref: str, reference: str, bit_index: None | int | tuple[int, int]
+    ref: str, reference: str, bit_index: int | tuple[int, int] | None
 ) -> None:
     vcd = f"$var wire 8 ! {ref} $end".encode("ascii")
     token = next(tokenize(io.BytesIO(vcd)))
