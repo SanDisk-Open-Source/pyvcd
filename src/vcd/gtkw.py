@@ -86,6 +86,8 @@ class GTKWColor(Enum):
     The `cycle` color is special and indicates the GTKWave should cycle through this
     list of colors, starting from the last selected color.
 
+    Methods taking a color also accept the name of one of these, e.g. `"yellow"`.
+
     """
 
     cycle = -1
@@ -144,21 +146,21 @@ class GTKWSave:
 
     def _set_color(self, color: GTKWColor | str | int | None) -> None:
         if color is not None:
-            if not isinstance(color, GTKWColor):
+            if isinstance(color, str):
+                if color not in GTKWColor.__members__:
+                    names = ", ".join(GTKWColor.__members__)
+                    raise ValueError(f"Invalid color ({color}), must be one of {names}")
+                color = GTKWColor[color]
+            elif not isinstance(color, GTKWColor):
                 warnings.warn(
                     (
-                        "Using str and int for colors is deprecated. "
+                        "Using int for colors is deprecated. "
                         "Use vcd.gtkw.GTKWColor instead."
                     ),
                     DeprecationWarning,
                     stacklevel=2,
                 )
-                if isinstance(color, str):
-                    color = GTKWColor.__members__[color]
-                else:
-                    assert isinstance(color, int)
-                    color = GTKWColor(color)
-                assert isinstance(color, GTKWColor)
+                color = GTKWColor(color)
 
             if color == GTKWColor.cycle:
                 self._color_stack[-1] = self._color_stack[-1]._cycle()  # pyright: ignore[reportPrivateUsage]
@@ -432,7 +434,7 @@ class GTKWSave:
 
         :param str name: fully-qualified name of signal to trace.
         :param str alias: optional alias to display instead of the *name*.
-        :param GTKWColor color: optional color to use for the signal's trace.
+        :param color: optional :class:`GTKWColor`, or its name, for the signal's trace.
         :param str datafmt: the format used for data display. Must be one of 'hex',
                             'dec', 'bin', 'oct', 'ascii', 'real', or 'signed'.
         :param bool highlight: trace should be highlighted at GTKWave startup.
@@ -492,7 +494,7 @@ class GTKWSave:
         self,
         name: str,
         alias: str | None = None,
-        color: str | int | None = None,
+        color: GTKWColor | str | int | None = None,
         datafmt: str = "hex",
         highlight: bool = False,
         rjustify: bool = True,
@@ -517,7 +519,7 @@ class GTKWSave:
 
         :param str name: fully-qualified name of the vector variable to trace.
         :param str alias: optional alias to display instead of *name*.
-        :param int color: optional trace color.
+        :param color: optional :class:`GTKWColor`, or its name, for the trace.
         :param str datafmt: format for data display.
         :param bool highlight: trace should be highlighted at GTKWave startup.
         :param bool rjustify: trace name/alias should be right-justified.
@@ -582,7 +584,7 @@ class GTKWSave:
         :param int index: index of bit
         :param str name: name of parent vector signal.
         :param str alias: optional alias to display for bit.
-        :param int color: optional color for bit's trace.
+        :param color: optional :class:`GTKWColor`, or its name, for the bit's trace.
 
         """
         self._set_color(color)
@@ -624,7 +626,7 @@ class GTKWSave:
             `(index, name)` pair selecting a single bit of a vector signal.
         :type signals: Sequence[str | tuple[int, str]]
         :param str alias: optional alias to display instead of the *name*.
-        :param GTKWColor color: optional color to use for the combined trace.
+        :param color: optional :class:`GTKWColor`, or its name, for the combined trace.
         :param str datafmt: the format used for data display. Must be one of 'hex',
                             'dec', 'bin', 'oct', 'ascii', 'real', or 'signed'.
         :param bool highlight: trace should be highlighted at GTKWave startup.

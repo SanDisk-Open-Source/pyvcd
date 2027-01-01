@@ -275,16 +275,26 @@ def test_gtkw_trace_extraflags_deprecation(gtkw: GTKWSave):
         gtkw.trace("a.b.c", datafmt="real", extraflags=None)
 
 
-def test_gtkw_trace_color_deprecation(gtkw: GTKWSave):
-    with pytest.warns(DeprecationWarning):
-        gtkw.trace("a.b.c", color="blue")
+@pytest.mark.filterwarnings("error")
+def test_gtkw_trace_color_name(gtkw: GTKWSave):
+    gtkw.trace("a.b.c", color="blue")
+    gtkw.trace("d.e.f", color="cycle")
 
+    assert gtkw_output(gtkw) == "\n".join(
+        ["@22", "[color] 5", "a.b.c", "[color] 6", "d.e.f", ""]
+    )
+
+
+def test_gtkw_trace_invalid_color_name(gtkw: GTKWSave):
+    with pytest.raises(ValueError, match=r"Invalid color \(yelow\).* yellow"):
+        gtkw.trace("a.b.c", color="yelow")
+
+
+def test_gtkw_trace_color_deprecation(gtkw: GTKWSave):
     with pytest.warns(DeprecationWarning):
         gtkw.trace("d.e.f", color=7)
 
-    assert gtkw_output(gtkw) == "\n".join(
-        ["@22", "[color] 5", "a.b.c", "[color] 7", "d.e.f", ""]
-    )
+    assert gtkw_output(gtkw) == "\n".join(["@22", "[color] 7", "d.e.f", ""])
 
 
 def test_gtkw_trace_filter_files(gtkw: GTKWSave):
