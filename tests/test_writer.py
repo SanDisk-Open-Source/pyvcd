@@ -5,6 +5,8 @@ import sys
 import timeit
 from collections import UserList, deque
 from collections.abc import Callable, MutableSequence
+from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -876,6 +878,43 @@ def test_vcd_dump_off_early(capsys: pytest.CaptureFixture[str]):
     ]
 
     assert expected_lines == split_lines(capsys)
+
+
+class RealScalar(Fraction):
+    """Real that is neither float nor int, like NumPy's float32."""
+
+    def __format__(self, format_spec: str, /) -> str:  # pyright: ignore[reportImplicitOverride]
+        return format(float(self), format_spec)
+
+
+@pytest.mark.parametrize("value", [Decimal("1.5"), RealScalar(3, 2)])
+def test_vcd_real_var_other_real_types(
+    capsys: pytest.CaptureFixture[str], value: Decimal | RealScalar
+) -> None:
+    with VCDWriter(sys.stdout, date="") as vcd:
+        v0 = vcd.register_var("scope", "a", "real", init=value)  # pyright: ignore[reportArgumentType]
+        vcd.change(v0, 1, 2.5)
+        vcd.change(v0, 2, value)  # pyright: ignore[reportArgumentType]
+
+    assert split_lines(capsys)[-6:] == [
+        "r1.5 !",
+        "$end",
+        "#1",
+        "r2.5 !",
+        "#2",
+        "r1.5 !",
+    ]
+
+
+def test_vcd_real_var_complex(capsys: pytest.CaptureFixture[str]) -> None:
+    with VCDWriter(sys.stdout, date="") as vcd:
+        with pytest.raises(ValueError, match="Invalid real value"):
+            _ = vcd.register_var("scope", "a", "real", init=1 + 2j)  # pyright: ignore[reportArgumentType]
+        v0 = vcd.register_var("scope", "a", "real")
+        with pytest.raises(ValueError, match="Invalid real value"):
+            vcd.change(v0, 1, 1 + 2j)  # pyright: ignore[reportArgumentType]
+
+    assert split_lines(capsys)[-4:] == ["#0", "$dumpvars", "r0 !", "$end"]
 
 
 def test_vcd_dump_off_real(capsys: pytest.CaptureFixture[str]):

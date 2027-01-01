@@ -12,7 +12,7 @@ from collections.abc import Generator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import zip_longest
-from numbers import Number
+from numbers import Complex, Number, Real
 from operator import index
 from types import TracebackType
 from typing import IO, Any, Generic, TypeVar, cast
@@ -271,9 +271,7 @@ class VCDWriter:
         ]:
             if init is None:
                 init = 0.0
-            elif not isinstance(init, (float, int)):
-                raise ValueError("real init value must be float, int, or None")
-            var = RealVariable(ident, var_type, size, init)
+            var = RealVariable(ident, var_type, size, cast(RealValue, init))
         elif size == 1:
             if init is None:
                 init = "x"
@@ -736,10 +734,14 @@ class RealVariable(Variable[RealValue]):
         :returns: string representing value change for use in a VCD stream.
 
         """
-        if not check or isinstance(value, Number):
+        if (
+            not check
+            or isinstance(value, (float, int, Real))  # pyright: ignore[reportUnnecessaryIsInstance]
+            or (isinstance(value, Number) and not isinstance(value, Complex))  # pyright: ignore[reportUnnecessaryIsInstance]
+        ):
             return f"r{value:.16g} {self.ident}"
         else:
-            raise ValueError(f"Invalid real value ({value})")
+            raise ValueError(f"Invalid real value ({value})")  # pyright: ignore[reportUnreachable]
 
 
 class VectorVariable(Variable[ScalarValue]):
