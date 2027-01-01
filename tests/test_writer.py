@@ -309,7 +309,7 @@ def test_vcd_scopes(capsys: pytest.CaptureFixture[str]):
         "bx &",
         "$end",
     ]
-    for line, expected in zip(split_lines(capsys), expected_lines):
+    for line, expected in zip(split_lines(capsys), expected_lines, strict=True):
         print(line, "|", expected)
         assert line.startswith(expected)
 
@@ -330,7 +330,7 @@ def test_vcd_init_timestamp(capsys: pytest.CaptureFixture[str]):
         "bz !",
         "$end",
     ]
-    for line, expected in zip(split_lines(capsys), expected_lines):
+    for line, expected in zip(split_lines(capsys), expected_lines, strict=True):
         print(line, "|", expected)
         assert line.startswith(expected)
 
@@ -353,6 +353,7 @@ def test_vcd_scope_tuple(capsys: pytest.CaptureFixture[str]):
             "$scope module ccc",
             "$var",
         ],
+        strict=False,
     ):
         assert line.startswith(expected)
 

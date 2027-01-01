@@ -98,6 +98,7 @@ ignore = [
     "E501",  # Line too long, handled by the formatter
 ]
 select = [
+    "B",  # flake8-bugbear
     "E",  # pycodestyle errors
     "F",  # pyflakes
     "FA",  # flake8-future-annotations

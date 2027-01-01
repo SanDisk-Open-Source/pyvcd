@@ -812,7 +812,7 @@ class CompoundVectorVariable(Variable[CompoundValue]):
         vstr_list: list[str] = []
         vstr_len = 0
         size_sum = 0
-        for v, size in zip(reversed(value), reversed(self.size)):
+        for v, size in zip(reversed(value), reversed(self.size), strict=True):
             vstr = _format_scalar_value(v, size, check)
             if not vstr_list:
                 vstr_list.insert(0, vstr)
