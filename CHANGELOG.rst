@@ -1,6 +1,22 @@
 Changelog
 =========
 
+pyvcd-0.5.6 (2027-01-01)
+------------------------
+* fix: correct the line and column numbers in `VCDParseError` messages and
+  `Token.span`. After the first line, nearly every column was one too high, and
+  positions at the end of a line were given as the start of the next line (#55)
+* fix: accept integer timestamps in `GTKWSave.dumpfile_mtime()` (#56)
+* fix: show the `vcd.gtkw` deprecation warnings by default. They were not
+  attributed to the calling code, so Python hid them. `int` colors, and `None`
+  or a sequence of flag names for `extraflags`, have been deprecated since 0.2.0
+  and will be removed in 0.6.0. Use `GTKWColor` or a color name, and `GTKWFlag`
+* fix: correct the `VCDWriter` context manager annotations. Entering a subclass
+  now gives the type of the subclass
+* feat: support color names, e.g. ``"yellow"``, in `GTKWSave`. These are no
+  longer deprecated. An unknown name now raises `ValueError` instead of
+  `KeyError`
+
 pyvcd-0.5.5 (2026-12-27)
 ------------------------
 * fix: write changes to compound vector variables when the caller modifies and
