@@ -266,16 +266,6 @@ def test_gtkw_trace_extraflags(gtkw: GTKWSave):
     assert gtkw_output(gtkw) == "@c8020\na.b.c\n"
 
 
-def test_gtkw_trace_extraflags_deprecation(gtkw: GTKWSave):
-    with pytest.warns(DeprecationWarning):
-        gtkw.trace(
-            "a.b.c", datafmt="real", extraflags=["analog_step", "analog_fullscale"]
-        )
-    with pytest.warns(DeprecationWarning):
-        gtkw.trace("a.b.c", datafmt="real", extraflags=None)
-
-
-@pytest.mark.filterwarnings("error")
 def test_gtkw_trace_color_name(gtkw: GTKWSave):
     gtkw.trace("a.b.c", color="blue")
     gtkw.trace("d.e.f", color="cycle")
@@ -290,22 +280,18 @@ def test_gtkw_trace_invalid_color_name(gtkw: GTKWSave):
         gtkw.trace("a.b.c", color="yelow")
 
 
-def test_gtkw_trace_color_deprecation(gtkw: GTKWSave):
-    with pytest.warns(DeprecationWarning):
-        gtkw.trace("d.e.f", color=7)
-
-    assert gtkw_output(gtkw) == "\n".join(["@22", "[color] 7", "d.e.f", ""])
+def test_gtkw_trace_invalid_color_type(gtkw: GTKWSave):
+    with pytest.raises(TypeError, match="Invalid color type"):
+        gtkw.trace("a.b.c", color=3)  # pyright: ignore[reportArgumentType]
 
 
-def test_gtkw_deprecations_attributed_to_caller(gtkw: GTKWSave):
-    with pytest.warns(DeprecationWarning) as record:
-        gtkw.trace("a", extraflags=None)
-        gtkw.trace("a", color=3)
-        gtkw.trace_bit(0, "a", color=3)
-        with gtkw.trace_bits("a[1:0]", color=3, extraflags=None):
+@pytest.mark.parametrize("extraflags", [None, ["invert"]])
+def test_gtkw_invalid_extraflags_type(gtkw: GTKWSave, extraflags: list[str] | None):
+    with pytest.raises(TypeError):
+        gtkw.trace("a.b.c", extraflags=extraflags)  # pyright: ignore[reportArgumentType]
+    with pytest.raises(TypeError):
+        with gtkw.trace_bits("a.b.c[1:0]", extraflags=extraflags):  # pyright: ignore[reportArgumentType]
             pass
-    assert len(record) >= 5
-    assert {warning.filename for warning in record} == {__file__}
 
 
 def test_gtkw_trace_filter_files(gtkw: GTKWSave):
@@ -476,19 +462,6 @@ def test_gtkw_trace_bits_extra(gtkw: GTKWSave):
         "@1001200",
         "-group_end",
     ]
-
-
-def test_gtkw_trace_bits_extra_deprecations(gtkw: GTKWSave):
-    name = "a.b.c[1:0]"
-    with pytest.warns(DeprecationWarning):
-        with gtkw.trace_bits(name, extraflags=["invert"]):
-            gtkw.trace_bit(0, name, alias="bit0", color=GTKWColor.cycle)
-            gtkw.trace_bit(1, name, alias="bit1", color=GTKWColor.cycle)
-
-    with pytest.warns(DeprecationWarning):
-        with gtkw.trace_bits(name, extraflags=None):
-            gtkw.trace_bit(0, name, alias="bit0", color=GTKWColor.cycle)
-            gtkw.trace_bit(1, name, alias="bit1", color=GTKWColor.cycle)
 
 
 def test_gtkw_color_stack(gtkw: GTKWSave):

@@ -17,9 +17,7 @@ from __future__ import annotations
 import datetime
 import math
 import os
-import sys
 import time
-import warnings
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from enum import Enum, Flag, auto
@@ -107,23 +105,6 @@ class GTKWColor(Enum):
         return GTKWColor((self.value + 1) % 8)
 
 
-def _warn_deprecated(usage: str, replacement: str) -> None:
-    # The public methods get here through varying numbers of frames, including
-    # contextlib's for trace_bits(). Python hides a DeprecationWarning that is not
-    # attributed to the code calling into this module.
-    stacklevel = 2
-    frame = sys._getframe(1)  # pyright: ignore[reportPrivateUsage]
-    while frame.f_back and frame.f_globals.get("__name__") in (__name__, "contextlib"):
-        frame = frame.f_back
-        stacklevel += 1
-    warnings.warn(
-        f"{usage} is deprecated and will be removed in pyvcd 0.6.0. "
-        + f"Use {replacement} instead.",
-        DeprecationWarning,
-        stacklevel=stacklevel,
-    )
-
-
 class GTKWSave:
     """Write GTKWave save files.
 
@@ -162,16 +143,15 @@ class GTKWSave:
             self._p(f"@{flags.value:x}")
             self._flags = flags
 
-    def _set_color(self, color: GTKWColor | str | int | None) -> None:
+    def _set_color(self, color: GTKWColor | str | None) -> None:
         if color is not None:
             if isinstance(color, str):
                 if color not in GTKWColor.__members__:
                     names = ", ".join(GTKWColor.__members__)
                     raise ValueError(f"Invalid color ({color}), must be one of {names}")
                 color = GTKWColor[color]
-            elif not isinstance(color, GTKWColor):
-                _warn_deprecated("Using int for colors", "vcd.gtkw.GTKWColor")
-                color = GTKWColor(color)
+            elif not isinstance(color, GTKWColor):  # pyright: ignore[reportUnnecessaryIsInstance]
+                raise TypeError(f"Invalid color type ({type(color)})")  # pyright: ignore[reportUnreachable]
 
             if color == GTKWColor.cycle:
                 self._color_stack[-1] = self._color_stack[-1]._cycle()  # pyright: ignore[reportPrivateUsage]
@@ -432,11 +412,11 @@ class GTKWSave:
         self,
         name: str,
         alias: str | None = None,
-        color: GTKWColor | str | int | None = None,
+        color: GTKWColor | str | None = None,
         datafmt: str = "hex",
         highlight: bool = False,
         rjustify: bool = True,
-        extraflags: GTKWFlag | Sequence[str] | None = GTKWFlag.none,
+        extraflags: GTKWFlag = GTKWFlag.none,
         translate_filter_file: str | None = None,
         translate_filter_proc: str | None = None,
         transaction_filter_proc: str | None = None,
@@ -466,17 +446,7 @@ class GTKWSave:
         """
         if datafmt not in ["hex", "dec", "bin", "oct", "ascii", "real", "signed"]:
             raise ValueError(f"Invalid datafmt ({datafmt})")
-        flags = GTKWFlag.__members__[datafmt]
-        if isinstance(extraflags, GTKWFlag):
-            flags |= extraflags
-        else:
-            _warn_deprecated(
-                "Using Optional[Sequence[str]] for extraflags", "vcd.gtkw.GTKWFlag"
-            )
-            if extraflags is not None:
-                for flag in GTKWFlag:
-                    if flag.name in extraflags:
-                        flags |= flag
+        flags = GTKWFlag.__members__[datafmt] | extraflags
         if highlight:
             flags |= GTKWFlag.highlight
         if rjustify:
@@ -501,11 +471,11 @@ class GTKWSave:
         self,
         name: str,
         alias: str | None = None,
-        color: GTKWColor | str | int | None = None,
+        color: GTKWColor | str | None = None,
         datafmt: str = "hex",
         highlight: bool = False,
         rjustify: bool = True,
-        extraflags: GTKWFlag | Sequence[str] | None = GTKWFlag.none,
+        extraflags: GTKWFlag = GTKWFlag.none,
         translate_filter_file: str | None = None,
         translate_filter_proc: str | None = None,
         transaction_filter_proc: str | None = None,
@@ -548,17 +518,7 @@ class GTKWSave:
             translate_filter_proc,
             transaction_filter_proc,
         )
-        flags = GTKWFlag.bin
-        if isinstance(extraflags, GTKWFlag):
-            flags |= extraflags
-        else:
-            _warn_deprecated(
-                "Using Optional[Sequence[str]] for extraflags", "vcd.gtkw.GTKWFlag"
-            )
-            if extraflags is not None:
-                for flag in GTKWFlag:
-                    if flag.name in extraflags:
-                        flags |= flag
+        flags = GTKWFlag.bin | extraflags
         if highlight:
             flags |= GTKWFlag.highlight
         if rjustify:
@@ -578,7 +538,7 @@ class GTKWSave:
         index: int,
         name: str,
         alias: str | None = None,
-        color: GTKWColor | str | int | None = None,
+        color: GTKWColor | str | None = None,
     ) -> None:
         """Trace individual bit of vector signal.
 
@@ -600,7 +560,7 @@ class GTKWSave:
         name: str,
         signals: Sequence[str | tuple[int, str]],
         alias: str | None = None,
-        color: GTKWColor | str | int | None = None,
+        color: GTKWColor | str | None = None,
         datafmt: str = "hex",
         highlight: bool = False,
         rjustify: bool = True,
