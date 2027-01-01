@@ -374,7 +374,7 @@ class _TokenizerState:
                 self.end = n - 1
                 self.pos = 0
             elif raise_on_eof:
-                raise StopIteration()
+                raise StopIteration
             else:
                 return 0
         # A newline is the last character of its line

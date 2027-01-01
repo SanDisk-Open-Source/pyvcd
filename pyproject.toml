@@ -99,11 +99,14 @@ ignore = [
 ]
 select = [
     "B",  # flake8-bugbear
+    "C4",  # flake8-comprehensions
     "E",  # pycodestyle errors
     "F",  # pyflakes
     "FA",  # flake8-future-annotations
     "I",  # isort
+    "PIE",  # flake8-pie
     "PYI",  # flake8-pyi
+    "RSE",  # flake8-raise
     "UP",  # pyupgrade
     "W",  # pycodestyle warnings
 ]
