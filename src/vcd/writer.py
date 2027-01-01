@@ -282,7 +282,7 @@ class VCDWriter:
             if init is None:
                 init = tuple("x" * len(size))
             elif not isinstance(init, Sequence):
-                raise ValueError("compount init value must be a sequence")
+                raise ValueError("compound init value must be a sequence")
             elif len(init) != len(size):
                 raise ValueError("compound init value must be same length as size")
             elif not all(isinstance(v, (int, bool, str)) for v in init):
