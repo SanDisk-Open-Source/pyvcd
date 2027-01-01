@@ -38,13 +38,13 @@ class VCDPhaseError(Exception):
 
 ScopeTuple = tuple[str, ...]
 ScopeInput = str | Sequence[str]
-TimeValue = int | float
+TimeValue = float
 TimescaleLike = Timescale | tuple[int, str] | str
 CompoundSize = Sequence[int]
 VariableSize = int | CompoundSize
 
 EventValue = bool | int
-RealValue = float | int
+RealValue = float
 ScalarValue = int | bool | str | None
 StringValue = str | None
 CompoundValue = Sequence[ScalarValue]
